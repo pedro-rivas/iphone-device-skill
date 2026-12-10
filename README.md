@@ -43,7 +43,9 @@ Find your team ID with `security find-identity -v -p codesigning` — it's the `
 | `elements [filter]` | Visible elements with labels and tap centers |
 | `tap` / `doubletap` / `longpress` / `swipe` / `scroll` / `back` | Touch gestures |
 | `find "label"` | Tap an element by its label (scrolls it clear of floating bars first) |
-| `type "text"` / `enter` | Keyboard input |
+| `type "text"` / `enter` | Keyboard input (fast XCUITest key events) |
+| `ktype "text"` | Type by tapping the real on-screen keyboard keys, one touch per key (~0.65 s/key) |
+| `autocorrect on\|off` | Keyboard autocorrection and prediction |
 | `home`, `launch`, `kill`, `apps` | Apps by bundle id |
 | `notifications` | Print everything in Notification Center |
 | `notify-watch` | Stream a line each time a notification arrives (app + time) |

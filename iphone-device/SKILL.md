@@ -43,7 +43,9 @@ $IPH status || $IPH start     # start takes ~20 s; the phone must be unlocked
 | `scroll up\|down` | Scroll the content in the middle of the screen |
 | `back` | iOS back gesture (swipe from the left edge) |
 | `find "text" [n]` | Tap the n-th visible element whose label matches (exact match first, then contains). If it sits near a screen edge, where floating search/tab bars swallow taps, it is scrolled toward the middle first. Only searches what is on screen — `scroll` first for items further down a list. |
-| `type "text"` / `enter` | Type into the focused field / press return |
+| `type "text"` / `enter` | Type into the focused field / press return. Fast XCUITest key events; never touches the keyboard |
+| `ktype "text"` | Type by **tapping the on-screen keyboard keys**, one touch per key (~0.65 s/key). `\n` = return, `\b` = delete. See *Typing on the real keyboard* |
+| `autocorrect on\|off` | Turn the keyboard's autocorrection and prediction on or off (WDA switches them off when it starts) |
 | `home`, `launch BUNDLE_ID`, `kill BUNDLE_ID` | Home screen, open or close an app |
 | `apps [filter]` | Installed apps with their bundle ids |
 | `tree` | Full accessibility XML (large — prefer `elements`) |
@@ -64,6 +66,27 @@ Monitor  command: ~/.claude/skills/iphone-device/scripts/iphone.sh notify-watch 
 ```
 
 With `IPHONE_PUSHES=1 iphone.sh notify-watch` it also prints `push received by apsd: ...` lines from Apple's push service — noisy (apsd logs routine keep-alive traffic in the same words), so use it only to debug whether anything reached the phone at all. If no notification line shows up, nothing was shown on the phone — check the sending side (e.g. Slack only pushes to mobile when you're inactive on desktop, by default). It needs only the USB connection, not WDA or Appium. (Verified with local notifications while unlocked; behaviour while locked hasn't been checked yet.) Notifications from apps the user has silenced, or held back by a Focus mode or Scheduled Summary, may not be logged at the moment they are received.
+
+## Typing on the real keyboard
+
+`type` is fast but synthetic: XCUITest injects key events, so the keys are never pressed. Use `ktype` when the test is about typing itself (an editor's per-keystroke handling, undo, autocapitalisation, the 123 layer), or when the user asks for "real" typing:
+
+```bash
+$IPH ktype 'Hello, world.\nSecond line'     # \n = return key, \b = delete key
+$IPH autocorrect on                          # optional: let iOS autocorrect/predict like a person sees it
+```
+
+How it works, and why it's slow:
+- It reads every key's position from the accessibility tree, so it works with any keyboard language and screen size. Letters are tapped. Shift is tapped only when the current state (read from the key labels: `Q` vs `q`) differs from the case needed, so auto-capitalisation after return and after `. ` isn't undone.
+- Digits and punctuation use the iOS slide gesture: press **123**, slide to the character, lift. The keyboard drops back to letters by itself. Characters on the **#+=** layer are typed as four taps: 123, #+=, the character, ABC. The 123 and #+= layouts are discovered once and cached in `~/.cache/iphone-device/keyboard-layout.json`.
+- **One HTTP request per key, ~0.65 s each** (about 90 characters a minute). Don't try to batch:
+  - a single W3C pointer chain with several taps makes iOS register **every key twice** (`Plot` → `Plloott`);
+  - one request with a separate finger per key **scrambles the order** and drops keys;
+  - a pointer chain that moves without lifting turns into a **swipe-typing** stroke;
+  - turning off WDA's idle waits (`waitForIdleTimeout`, `animationCoolOffTimeout`) doesn't speed it up.
+- So budget about 10 minutes per 1,000 characters. For long texts, type the bulk with `type` and use `ktype` for the parts under test.
+- Characters that aren't on the keyboard (accents reached by long-press, emoji) stop with an error; type those with `type`.
+- `ktype` does not undo iOS's own text shortcuts: two spaces become `. `, and with `autocorrect on` words can change. Check with a `shot`.
 
 ## Working loop
 

@@ -21,7 +21,10 @@
 #   iphone.sh scroll up|down         scroll content in the middle of the screen
 #   iphone.sh back                   iOS back gesture (swipe from left edge)
 #   iphone.sh find "text" [n]        tap the n-th (default 1st) visible element whose label matches
-#   iphone.sh type "text"            type into the focused field
+#   iphone.sh type "text"            type into the focused field (XCUITest key events, fast)
+#   iphone.sh ktype "text"           type by tapping the on-screen keyboard keys (~0.65 s/key);
+#                                    "\n" = return, "\b" = delete
+#   iphone.sh autocorrect on|off     keyboard autocorrection + prediction (WDA turns them off)
 #   iphone.sh enter                  press return
 #   iphone.sh home                   home screen
 #   iphone.sh launch BUNDLE_ID       open app      (iphone.sh apps  lists bundle ids)
@@ -190,6 +193,10 @@ case "$cmd" in
              case "${1:-down}" in down) gesture $cx $((h*7/10)) $cx $((h*3/10)) 300 50;; up) gesture $cx $((h*3/10)) $cx $((h*7/10)) 300 50;; *) die "scroll up|down";; esac ;;
   back)      need_wda; read -r w h < <(screen_size); gesture 2 $((h/2)) $((w*3/4)) $((h/2)) 250 0 ;;
   type)      need_wda; post wda/keys "$(python3 -c 'import json,sys;print(json.dumps({"value":list(sys.argv[1])}))' "$1")" >/dev/null && echo ok ;;
+  ktype)     need_wda; session; python3 "$HERE/keytap.py" "$WDA" "$STATE" "$1" ;;
+  autocorrect)
+    need_wda; v=0; [ "${1:-}" = on ] && v=1
+    post appium/settings "{\"settings\":{\"keyboardAutocorrection\":$v,\"keyboardPrediction\":$v}}" >/dev/null && echo "autocorrect ${1:-off}" ;;
   enter)     need_wda; post wda/keys '{"value":["\n"]}' >/dev/null && echo ok ;;
   home)      need_wda; curl -s -X POST "$WDA/wda/homescreen" >/dev/null && echo ok ;;
   launch)    need_wda; post wda/apps/launch "{\"bundleId\":\"$1\"}" >/dev/null && echo ok ;;
