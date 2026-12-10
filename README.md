@@ -4,6 +4,8 @@ Lets Claude Code drive a **physical iPhone** plugged into your Mac — screensho
 
 Under the hood it uses [WebDriverAgent](https://github.com/appium/WebDriverAgent) (launched by [Appium](https://appium.io)'s XCUITest driver) for UI control, and the phone's system log for notification events.
 
+For Android phones, see the companion skill [android-device-skill](https://github.com/pedro-rivas/android-device-skill).
+
 ## Install
 
 ```bash
